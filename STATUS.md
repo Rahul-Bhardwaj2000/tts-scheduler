@@ -1,42 +1,26 @@
 # Status
 
-Updated: 2026-12-21 ~01:00 UTC
+Updated: 2026-12-21 ~03:00 UTC
 
-## Done
-- Milestone 1 (committed): prior art spot-checked, Soprano-1.1-80M chosen,
-  llama.cpp v1.2.0 pinned and built. See README.
-- Milestone 2 (committed): engine step-time curve, 5 reps:
-  step_ms = 4.48 + 0.856*streams; real-time capacity 64 streams engine-only.
-  The server path is ~2x costlier per stream (sampling + SSE): ~57.8 ms/step at
-  batch 32 vs 32.3 engine-only, so server-path capacity is nearer ~24-30.
-- Milestone 3 (committed): bench/ttsload.py listener-model load generator
-  (playback clock, buffer, TTFA to first decodable chunk + measured vocoder
-  cost, raw & 250ms-prebuffer underrun accounting, steady & burst modes,
-  cancelable background streams), validated against tools/mock_server.py.
-  Vocoder cost measured: 1.0 ms + 1.459 ms/frame (results/decoder-cost.json).
-- Milestone 4 (committed): buffer-aware pausing + admission control patch
-  against pinned llama.cpp (patches/, env-flag gated LLAMA_BA_*), per-step
-  JSONL trace, 22-check unit test suite for the pure policy. Smoke A/B at
-  bg=16: TTFA p50 317->220 ms, p95 592->280 ms.
+## All six milestones are done and committed. See REPORT.md for the summary.
 
-## In progress
-- Milestone 5: full matrix running in background since ~00:49 UTC
-  (scripts/run_matrix.sh: stock|pause|pause_admit x bg 8/16/24/32 x 5 reps
-  steady + burst runs; ~1 h). Then bench/matrix_report.py + bench/gain_model.py.
+1. Prior art + model/engine choice: README §1-3.
+2. Step-time curve + capacity: results/step-curve.json, RESULTS.md §1.
+3. Listener-model load generator: bench/ttsload.py (+ mock server).
+4. Buffer-aware pausing + admission control: patches/ (92-line diff + header
+   vs pinned llama.cpp v1.2.0), unit tests in tests/ (22 checks pass).
+5. Results matrix: RESULTS.md (3 configs x 4 loads x 5 runs + burst,
+   gain-model check, GPU projection labelled as projection).
+6. Observability labs: OBSERVABILITY.md (all commands run and verified),
+   answers in OBSERVABILITY-ANSWERS.md.
 
-## Next
-- Milestone 6: observability labs. Assets ready: tools/runqlat.bt,
-  tools/plot_trace.py, tools/trace_to_perfetto.py, tools/membench (copied from
-  inference-bench), FlameGraph clone, py-spy. Labs will run against a dedicated
-  lab server after the matrix finishes, every command verified.
-
-## Notes
-- Port 8090 (8080 is in use by another service). Server pinned cores 0-2,
-  client core 3.
-- sysctl changed: kernel.perf_event_paranoid 4 -> 1 (for perf labs; will note
-  in README). This VM exposes NO hardware PMU (no cycles/instructions
-  counters): perf must use software events; membench measures bandwidth.
+## Blocked
+- Nothing.
 
 ## Running processes started by this project
-- scripts/run_matrix.sh (pid noted in scratchpad; starts/stops its own
-  llama-server instances on 127.0.0.1:8090, pinned to cores 0-2).
+- None. All servers and loads were stopped by PID.
+
+## For anyone picking this up
+- Serve: `scripts/serve.sh` (127.0.0.1:8090; 8080 is in use by another
+  service). Full experiment: `scripts/run_matrix.sh` (~1.5 h).
+- Open items (knob sweeps, upstreaming the tracer) in REPORT.md's last section.

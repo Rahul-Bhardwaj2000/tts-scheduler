@@ -137,13 +137,58 @@ and client to separate cores, ≥5 repeats per configuration, record load averag
 report spread), the loadgen/report/mock-server structure, and its vLLM baseline
 numbers as the cross-engine reference point for the same-size backbone.
 
+## 4. Results
+
+Headline (full tables, spread, model fit and GPU projection in
+**[RESULTS.md](RESULTS.md)**): at loads with real-time headroom, buffer-aware
+pausing cuts a newcomer's time-to-first-audio **p50 by 41%** (193 → 114 ms at
+8 background streams, p95 473 → 323 ms) while *reducing* background underruns;
+the measured gain matches the fixed-cost/per-stream-cost model within 13%.
+The gain shrinks with load and vanishes at saturation (measured -5 ms at 32
+streams) because saturation leaves no buffer to spend — the mechanism's own
+boundary condition, predicted up front in the brief. At and beyond capacity,
+only admission control protects established streams (≤8 prebuffered underruns
+vs ~118 000 for stock at 32 streams), at the cost of start latency. The
+serving stack itself (sampling, SSE, HTTP threads) multiplies the engine's
+per-stream step cost by 2.5, halving served capacity: an independent finding
+the flame-graph lab pins down.
+
+## 5. Observability labs
+
+`OBSERVABILITY.md` holds eight hands-on labs against this project (step
+tracing, /metrics, perf stat/record + flame graphs, py-spy, bpftrace
+run-queue latency, memory bandwidth, Perfetto), each run and verified on this
+VM; `OBSERVABILITY-ANSWERS.md` has the spoilers. One lab finding worth
+flagging here: **this Azure guest exposes no hardware PMU** (no
+cycles/instructions/cache counters; only software events and tracepoints),
+so the labs measure bandwidth by benchmark and sample by task-clock.
+
+## System changes made on this VM
+
+- `sudo sysctl kernel.perf_event_paranoid=1` (was 4), for the perf labs.
+  Not persisted; a reboot restores the default.
+- Installed into this repo only (no system packages beyond what was present):
+  llama.cpp build, Python venv (httpx, matplotlib, py-spy), FlameGraph clone.
+
 ## Repository layout
 
 ```
 BRIEF.md              the task
 PRIOR-ART-SURVEY.md   prior-art survey (another agent's, spot-checked here)
 MODEL-SURVEY.md       model-candidate survey (another agent's, facts re-verified)
+RESULTS.md            milestone 5: tables, spread, model fit, GPU projection
+OBSERVABILITY.md      milestone 6: hands-on labs (answers kept separate)
+REPORT.md             final report: what is done, verified, open
 STATUS.md             live progress
+patches/              the scheduler change as a diff vs pinned llama.cpp v1.2.0
+tests/                unit tests for the pure scheduling policy
+bench/                load generator (listener model), reports, gain model
+scripts/              serve, step curve, decoder cost, full matrix
+tools/                mock server, plots, perfetto converter, runqlat.bt, membench
+results/              everything measured (step curve, matrix, traces, plots)
 ```
 
-(More added as milestones land.)
+Reproduce: `scripts/serve.sh` needs `models/Soprano-1.1-80M-Q8_0.gguf` (and
+the mmproj for audio) from `ggml-org/Soprano-1.1-80M-GGUF` on Hugging Face,
+plus a llama.cpp v1.2.0 clone in `third_party/llama.cpp` with
+`patches/apply.sh` applied.

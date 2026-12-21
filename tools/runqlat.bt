@@ -6,7 +6,7 @@
 
 tracepoint:sched:sched_wakeup,
 tracepoint:sched:sched_wakeup_new
-/str(args->comm) == "llama-server"/
+/args->comm == "llama-server"/
 {
     @q[args->pid] = nsecs;
 }
@@ -19,7 +19,7 @@ tracepoint:sched:sched_switch
         delete(@q[args->next_pid]);
     }
     // our thread preempted while still runnable: it re-enters the run queue
-    if (args->prev_state == 0 && str(args->prev_comm) == "llama-server") {
+    if (args->prev_state == 0 && args->prev_comm == "llama-server") {
         @q[args->prev_pid] = nsecs;
         @preempted = count();
     }
