@@ -1,39 +1,42 @@
 # Status
 
-Updated: 2026-12-21 ~00:45 UTC
+Updated: 2026-12-21 ~01:00 UTC
 
 ## Done
-- Milestone 1 (committed): prior art spot-checked (VoxServe, LiveServe/OmniCast,
-  Andes — all verified against sources, see README §1), model chosen
-  (Soprano-1.1-80M, 15.625 audio tok/s, Apache-2.0, ungated), engine chosen
-  (llama.cpp server pinned at v1.2.0, built in third_party/llama.cpp/build).
-- Soprano verified end to end on this VM: /completion with prompt
-  `[STOP][TEXT]{text}[START]` yields audio tokens (41 tokens = 2.6 s for a short
-  sentence); /v1/audio/speech and llama-tts produce real non-silent 32 kHz WAVs.
-- Single-stream LM speed: ~444 tok/s (28x the playback rate). Prefill ~1150 tok/s.
-- Vocoder cost measured (results/decoder-cost.json): 1.0 ms + 1.459 ms/frame;
-  derived first-chunk (5 tokens) ≈ 8.3 ms, steady chunk (9 tokens) ≈ 14.2 ms.
-- Load generator bench/ttsload.py (listener model: playback clock, buffer,
-  TTFA to first decodable chunk, underrun/stall detection) tested against
-  tools/mock_server.py in both fast (no underruns) and too-slow (underruns
-  detected) regimes.
-- First batched-bench sweep: per-stream rate still 34 tok/s at 32 streams, so
-  real-time capacity is well beyond 32; full 5-repeat curve up to 64 running now.
+- Milestone 1 (committed): prior art spot-checked, Soprano-1.1-80M chosen,
+  llama.cpp v1.2.0 pinned and built. See README.
+- Milestone 2 (committed): engine step-time curve, 5 reps:
+  step_ms = 4.48 + 0.856*streams; real-time capacity 64 streams engine-only.
+  The server path is ~2x costlier per stream (sampling + SSE): ~57.8 ms/step at
+  batch 32 vs 32.3 engine-only, so server-path capacity is nearer ~24-30.
+- Milestone 3 (committed): bench/ttsload.py listener-model load generator
+  (playback clock, buffer, TTFA to first decodable chunk + measured vocoder
+  cost, raw & 250ms-prebuffer underrun accounting, steady & burst modes,
+  cancelable background streams), validated against tools/mock_server.py.
+  Vocoder cost measured: 1.0 ms + 1.459 ms/frame (results/decoder-cost.json).
+- Milestone 4 (committed): buffer-aware pausing + admission control patch
+  against pinned llama.cpp (patches/, env-flag gated LLAMA_BA_*), per-step
+  JSONL trace, 22-check unit test suite for the pure policy. Smoke A/B at
+  bg=16: TTFA p50 317->220 ms, p95 592->280 ms.
 
 ## In progress
-- Milestone 2: scripts/step_curve.sh running (5 reps, B=1..64) in background.
+- Milestone 5: full matrix running in background since ~00:49 UTC
+  (scripts/run_matrix.sh: stock|pause|pause_admit x bg 8/16/24/32 x 5 reps
+  steady + burst runs; ~1 h). Then bench/matrix_report.py + bench/gain_model.py.
 
-## Notes / gotchas for anyone picking this up
-- Port 8080 belongs to the live personal-assistant service (`pa-serve`).
-  This project uses 127.0.0.1:8090. Start server: `scripts/serve.sh`.
-- The serving experiments run the LM only (no mmproj); vocoder cost is added
-  analytically from results/decoder-cost.json — labelled as derived in results.
-- llama-tts caps generation at 512 frames by default; irrelevant for the server
-  path but explains truncation in decoder-cost points.
+## Next
+- Milestone 6: observability labs. Assets ready: tools/runqlat.bt,
+  tools/plot_trace.py, tools/trace_to_perfetto.py, tools/membench (copied from
+  inference-bench), FlameGraph clone, py-spy. Labs will run against a dedicated
+  lab server after the matrix finishes, every command verified.
 
-## Blocked
-- Nothing.
+## Notes
+- Port 8090 (8080 belongs to the personal assistant). Server pinned cores 0-2,
+  client core 3.
+- sysctl changed: kernel.perf_event_paranoid 4 -> 1 (for perf labs; will note
+  in README). This VM exposes NO hardware PMU (no cycles/instructions
+  counters): perf must use software events; membench measures bandwidth.
 
 ## Running processes started by this project
-- Background task: scripts/step_curve.sh (llama-batched-bench on cores 0-2).
-  No server currently listening (smoke-test servers were killed by PID).
+- scripts/run_matrix.sh (pid noted in scratchpad; starts/stops its own
+  llama-server instances on 127.0.0.1:8090, pinned to cores 0-2).
