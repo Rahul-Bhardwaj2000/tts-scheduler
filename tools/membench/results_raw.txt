@@ -1,0 +1,329 @@
+=== start 2026-12-11T06:00:07Z ===
+ 06:00:07 up 129 days, 27 min,  2 users,  load average: 0.00, 0.00, 0.00
+
+##### round=1 config=1t_cpu0 threads=1 places={0} taskset=0 load=0.00
+--- READ
+thread 0 running on cpu 0, affinity mask: 0
+threads=1 array=1.000 GiB (1073741824 bytes) per-thread chunk=1024.0 MiB passes=20
+checksum ok (sum=134217728)
+READ GB/s (1e9 bytes): best=45.68 median=45.04 worst=44.07  (best time 0.0235 s)
+--- STREAM
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 1
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           46363.1     0.043911     0.043138     0.045813
+Scale:          43098.7     0.047168     0.046405     0.048886
+Add:            44775.4     0.067567     0.067001     0.069217
+Triad:          45182.0     0.067013     0.066398     0.069637
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=1 config=2t_cores_0_2 threads=2 places={0},{2} taskset=0,2 load=0.16
+--- READ
+thread 1 running on cpu 2, affinity mask: 2
+thread 0 running on cpu 0, affinity mask: 0
+threads=2 array=1.000 GiB (1073741824 bytes) per-thread chunk=512.0 MiB passes=20
+checksum ok (sum=134217728)
+READ GB/s (1e9 bytes): best=55.11 median=54.63 worst=50.94  (best time 0.0195 s)
+--- STREAM
+stream thread 0 of 2 bound to cpu(s) 0
+stream thread 1 of 2 bound to cpu(s) 2
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 2
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           56017.4     0.036301     0.035703     0.037924
+Scale:          49577.2     0.040971     0.040341     0.042283
+Add:            52827.2     0.057695     0.056789     0.060391
+Triad:          52540.4     0.058137     0.057099     0.060049
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=1 config=2t_smt_0_1 threads=2 places={0},{1} taskset=0,1 load=0.31
+--- READ
+thread 1 running on cpu 1, affinity mask: 1
+thread 0 running on cpu 0, affinity mask: 0
+threads=2 array=1.000 GiB (1073741824 bytes) per-thread chunk=512.0 MiB passes=20
+checksum ok (sum=134217728)
+READ GB/s (1e9 bytes): best=46.26 median=45.92 worst=44.99  (best time 0.0232 s)
+--- STREAM
+stream thread 0 of 2 bound to cpu(s) 0
+stream thread 1 of 2 bound to cpu(s) 1
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 2
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           54389.2     0.037397     0.036772     0.038713
+Scale:          44475.0     0.045694     0.044969     0.048270
+Add:            45697.6     0.067123     0.065649     0.069723
+Triad:          45494.5     0.067213     0.065942     0.069559
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=1 config=3t_0_1_2 threads=3 places={0},{1},{2} taskset=0,1,2 load=0.44
+--- READ
+thread 2 running on cpu 2, affinity mask: 2
+thread 1 running on cpu 1, affinity mask: 1
+thread 0 running on cpu 0, affinity mask: 0
+threads=3 array=1.000 GiB (1073737728 bytes) per-thread chunk=341.3 MiB passes=20
+checksum ok (sum=134217216)
+READ GB/s (1e9 bytes): best=52.07 median=51.00 worst=49.61  (best time 0.0206 s)
+--- STREAM
+stream thread 0 of 3 bound to cpu(s) 0
+stream thread 1 of 3 bound to cpu(s) 1
+stream thread 2 of 3 bound to cpu(s) 2
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 3
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           56735.8     0.035566     0.035251     0.036367
+Scale:          48170.8     0.042099     0.041519     0.043227
+Add:            50746.8     0.060186     0.059117     0.062440
+Triad:          50454.2     0.060172     0.059460     0.061135
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=1 config=4t_0_3 threads=4 places={0},{1},{2},{3} taskset=0-3 load=0.65
+--- READ
+thread 2 running on cpu 2, affinity mask: 2
+thread 1 running on cpu 1, affinity mask: 1
+thread 0 running on cpu 0, affinity mask: 0
+thread 3 running on cpu 3, affinity mask: 3
+threads=4 array=1.000 GiB (1073741824 bytes) per-thread chunk=256.0 MiB passes=20
+checksum ok (sum=134217728)
+READ GB/s (1e9 bytes): best=55.75 median=54.75 worst=51.75  (best time 0.0193 s)
+--- STREAM
+stream thread 0 of 4 bound to cpu(s) 0
+stream thread 1 of 4 bound to cpu(s) 1
+stream thread 2 of 4 bound to cpu(s) 2
+stream thread 3 of 4 bound to cpu(s) 3
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 4
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           57370.6     0.035267     0.034861     0.036220
+Scale:          48071.2     0.042421     0.041605     0.043991
+Add:            50077.5     0.060985     0.059907     0.063092
+Triad:          50046.8     0.060724     0.059944     0.062843
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=2 config=1t_cpu0 threads=1 places={0} taskset=0 load=0.92
+--- READ
+thread 0 running on cpu 0, affinity mask: 0
+threads=1 array=1.000 GiB (1073741824 bytes) per-thread chunk=1024.0 MiB passes=20
+checksum ok (sum=134217728)
+READ GB/s (1e9 bytes): best=45.82 median=45.23 worst=44.13  (best time 0.0234 s)
+--- STREAM
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 1
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           46240.6     0.043999     0.043252     0.045099
+Scale:          43194.6     0.046927     0.046302     0.047815
+Add:            44796.3     0.067798     0.066970     0.068906
+Triad:          45229.1     0.066935     0.066329     0.067843
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=2 config=2t_cores_0_2 threads=2 places={0},{2} taskset=0,2 load=0.92
+--- READ
+thread 1 running on cpu 2, affinity mask: 2
+thread 0 running on cpu 0, affinity mask: 0
+threads=2 array=1.000 GiB (1073741824 bytes) per-thread chunk=512.0 MiB passes=20
+checksum ok (sum=134217728)
+READ GB/s (1e9 bytes): best=55.12 median=54.26 worst=52.10  (best time 0.0195 s)
+--- STREAM
+stream thread 0 of 2 bound to cpu(s) 0
+stream thread 1 of 2 bound to cpu(s) 2
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 2
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           55911.4     0.036328     0.035771     0.037516
+Scale:          49702.9     0.040835     0.040239     0.041816
+Add:            52701.8     0.057675     0.056924     0.060276
+Triad:          52937.2     0.057666     0.056671     0.060782
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=2 config=2t_smt_0_1 threads=2 places={0},{1} taskset=0,1 load=1.01
+--- READ
+thread 0 running on cpu 0, affinity mask: 0
+thread 1 running on cpu 1, affinity mask: 1
+threads=2 array=1.000 GiB (1073741824 bytes) per-thread chunk=512.0 MiB passes=20
+checksum ok (sum=134217728)
+READ GB/s (1e9 bytes): best=46.41 median=45.94 worst=45.32  (best time 0.0231 s)
+--- STREAM
+stream thread 0 of 2 bound to cpu(s) 0
+stream thread 1 of 2 bound to cpu(s) 1
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 2
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           55046.6     0.037348     0.036333     0.039269
+Scale:          44475.2     0.045632     0.044969     0.047754
+Add:            45679.5     0.066502     0.065675     0.068145
+Triad:          45543.6     0.066571     0.065871     0.068043
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=2 config=3t_0_1_2 threads=3 places={0},{1},{2} taskset=0,1,2 load=1.09
+--- READ
+thread 2 running on cpu 2, affinity mask: 2
+thread 1 running on cpu 1, affinity mask: 1
+thread 0 running on cpu 0, affinity mask: 0
+threads=3 array=1.000 GiB (1073737728 bytes) per-thread chunk=341.3 MiB passes=20
+checksum ok (sum=134217216)
+READ GB/s (1e9 bytes): best=52.12 median=51.34 worst=50.27  (best time 0.0206 s)
+--- STREAM
+stream thread 0 of 3 bound to cpu(s) 0
+stream thread 1 of 3 bound to cpu(s) 1
+stream thread 2 of 3 bound to cpu(s) 2
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 3
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           56678.3     0.035594     0.035287     0.036417
+Scale:          48401.8     0.042248     0.041321     0.043727
+Add:            50752.9     0.060154     0.059110     0.062089
+Triad:          50428.7     0.060286     0.059490     0.061756
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=2 config=4t_0_3 threads=4 places={0},{1},{2},{3} taskset=0-3 load=1.24
+--- READ
+thread 2 running on cpu 2, affinity mask: 2
+thread 0 running on cpu 0, affinity mask: 0
+thread 1 running on cpu 1, affinity mask: 1
+thread 3 running on cpu 3, affinity mask: 3
+threads=4 array=1.000 GiB (1073741824 bytes) per-thread chunk=256.0 MiB passes=20
+checksum ok (sum=134217728)
+READ GB/s (1e9 bytes): best=55.95 median=55.52 worst=50.87  (best time 0.0192 s)
+--- STREAM
+stream thread 0 of 4 bound to cpu(s) 0
+stream thread 1 of 4 bound to cpu(s) 1
+stream thread 2 of 4 bound to cpu(s) 2
+stream thread 3 of 4 bound to cpu(s) 3
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 4
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           57338.0     0.036042     0.034881     0.042250
+Scale:          47673.7     0.043059     0.041952     0.044887
+Add:            49887.1     0.061480     0.060136     0.064212
+Triad:          49773.6     0.061584     0.060273     0.063761
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=3 config=1t_cpu0 threads=1 places={0} taskset=0 load=1.46
+--- READ
+thread 0 running on cpu 0, affinity mask: 0
+threads=1 array=1.000 GiB (1073741824 bytes) per-thread chunk=1024.0 MiB passes=20
+checksum ok (sum=134217728)
+READ GB/s (1e9 bytes): best=45.95 median=45.42 worst=44.45  (best time 0.0234 s)
+--- STREAM
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 1
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           46269.5     0.043919     0.043225     0.044810
+Scale:          43182.6     0.046780     0.046315     0.047662
+Add:            44868.6     0.067608     0.066862     0.069237
+Triad:          45201.8     0.066943     0.066369     0.068240
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=3 config=2t_cores_0_2 threads=2 places={0},{2} taskset=0,2 load=1.43
+--- READ
+thread 1 running on cpu 2, affinity mask: 2
+thread 0 running on cpu 0, affinity mask: 0
+threads=2 array=1.000 GiB (1073741824 bytes) per-thread chunk=512.0 MiB passes=20
+checksum ok (sum=134217728)
+READ GB/s (1e9 bytes): best=55.16 median=54.85 worst=53.30  (best time 0.0195 s)
+--- STREAM
+stream thread 0 of 2 bound to cpu(s) 0
+stream thread 1 of 2 bound to cpu(s) 2
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 2
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           56508.3     0.036286     0.035393     0.037593
+Scale:          49513.4     0.041094     0.040393     0.043290
+Add:            52603.0     0.058013     0.057031     0.061548
+Triad:          52580.8     0.058107     0.057055     0.060259
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=3 config=2t_smt_0_1 threads=2 places={0},{1} taskset=0,1 load=1.47
+--- READ
+thread 1 running on cpu 1, affinity mask: 1
+thread 0 running on cpu 0, affinity mask: 0
+threads=2 array=1.000 GiB (1073741824 bytes) per-thread chunk=512.0 MiB passes=20
+checksum ok (sum=134217728)
+READ GB/s (1e9 bytes): best=46.63 median=45.90 worst=43.79  (best time 0.0230 s)
+--- STREAM
+stream thread 0 of 2 bound to cpu(s) 0
+stream thread 1 of 2 bound to cpu(s) 1
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 2
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           54312.4     0.037559     0.036824     0.039613
+Scale:          44473.1     0.045436     0.044971     0.047026
+Add:            45784.8     0.066299     0.065524     0.068082
+Triad:          45705.9     0.066393     0.065637     0.067473
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=3 config=3t_0_1_2 threads=3 places={0},{1},{2} taskset=0,1,2 load=1.52
+--- READ
+thread 2 running on cpu 2, affinity mask: 2
+thread 1 running on cpu 1, affinity mask: 1
+thread 0 running on cpu 0, affinity mask: 0
+threads=3 array=1.000 GiB (1073737728 bytes) per-thread chunk=341.3 MiB passes=20
+checksum ok (sum=134217216)
+READ GB/s (1e9 bytes): best=51.98 median=51.63 worst=49.91  (best time 0.0207 s)
+--- STREAM
+stream thread 0 of 3 bound to cpu(s) 0
+stream thread 1 of 3 bound to cpu(s) 1
+stream thread 2 of 3 bound to cpu(s) 2
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 3
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           56781.1     0.035771     0.035223     0.036813
+Scale:          48304.5     0.042300     0.041404     0.044765
+Add:            50338.1     0.060224     0.059597     0.062932
+Triad:          50499.9     0.060610     0.059406     0.065577
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+##### round=3 config=4t_0_3 threads=4 places={0},{1},{2},{3} taskset=0-3 load=1.71
+--- READ
+thread 2 running on cpu 2, affinity mask: 2
+thread 1 running on cpu 1, affinity mask: 1
+thread 0 running on cpu 0, affinity mask: 0
+thread 3 running on cpu 3, affinity mask: 3
+threads=4 array=1.000 GiB (1073741824 bytes) per-thread chunk=256.0 MiB passes=20
+checksum ok (sum=134217728)
+READ GB/s (1e9 bytes): best=55.82 median=55.31 worst=48.36  (best time 0.0192 s)
+--- STREAM
+stream thread 0 of 4 bound to cpu(s) 0
+stream thread 1 of 4 bound to cpu(s) 1
+stream thread 2 of 4 bound to cpu(s) 2
+stream thread 3 of 4 bound to cpu(s) 3
+Array size = 125000000 (elements), Offset = 0 (elements)
+Memory per array = 953.7 MiB (= 0.9 GiB).
+Total memory required = 2861.0 MiB (= 2.8 GiB).
+Number of Threads counted = 4
+Function    Best Rate MB/s  Avg time     Min time     Max time
+Copy:           57464.5     0.035238     0.034804     0.036420
+Scale:          47930.8     0.042494     0.041727     0.044060
+Add:            49757.1     0.061349     0.060293     0.062915
+Triad:          49995.9     0.061604     0.060005     0.064249
+Solution Validates: avg error less than 1.000000e-13 on all three arrays
+
+=== end 2026-12-11T06:01:20Z ===
+ 06:01:20 up 129 days, 29 min,  2 users,  load average: 1.90, 0.57, 0.20
