@@ -1,0 +1,4 @@
+.venv/
+third_party/llama.cpp/
+models/*.gguf
+__pycache__/

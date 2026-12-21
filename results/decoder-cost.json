@@ -1,0 +1,217 @@
+{
+ "method": "linear fit of llama-tts whole-utterance vocoder timings; see script docstring. DERIVED, not a streaming measurement.",
+ "points": [
+  {
+   "frames": 11,
+   "prompt_s": 0.01,
+   "gen_s": 0.02,
+   "vocoder_s": 0.02
+  },
+  {
+   "frames": 11,
+   "prompt_s": 0.01,
+   "gen_s": 0.02,
+   "vocoder_s": 0.02
+  },
+  {
+   "frames": 12,
+   "prompt_s": 0.01,
+   "gen_s": 0.03,
+   "vocoder_s": 0.02
+  },
+  {
+   "frames": 15,
+   "prompt_s": 0.01,
+   "gen_s": 0.03,
+   "vocoder_s": 0.02
+  },
+  {
+   "frames": 17,
+   "prompt_s": 0.01,
+   "gen_s": 0.04,
+   "vocoder_s": 0.03
+  },
+  {
+   "frames": 17,
+   "prompt_s": 0.01,
+   "gen_s": 0.04,
+   "vocoder_s": 0.03
+  },
+  {
+   "frames": 27,
+   "prompt_s": 0.02,
+   "gen_s": 0.06,
+   "vocoder_s": 0.04
+  },
+  {
+   "frames": 30,
+   "prompt_s": 0.02,
+   "gen_s": 0.06,
+   "vocoder_s": 0.04
+  },
+  {
+   "frames": 512,
+   "prompt_s": 0.02,
+   "gen_s": 1.2,
+   "vocoder_s": 0.74
+  },
+  {
+   "frames": 48,
+   "prompt_s": 0.04,
+   "gen_s": 0.1,
+   "vocoder_s": 0.07
+  },
+  {
+   "frames": 61,
+   "prompt_s": 0.04,
+   "gen_s": 0.13,
+   "vocoder_s": 0.09
+  },
+  {
+   "frames": 49,
+   "prompt_s": 0.04,
+   "gen_s": 0.11,
+   "vocoder_s": 0.07
+  },
+  {
+   "frames": 94,
+   "prompt_s": 0.06,
+   "gen_s": 0.21,
+   "vocoder_s": 0.13
+  },
+  {
+   "frames": 89,
+   "prompt_s": 0.06,
+   "gen_s": 0.2,
+   "vocoder_s": 0.13
+  },
+  {
+   "frames": 89,
+   "prompt_s": 0.06,
+   "gen_s": 0.2,
+   "vocoder_s": 0.13
+  },
+  {
+   "frames": 138,
+   "prompt_s": 0.1,
+   "gen_s": 0.31,
+   "vocoder_s": 0.21
+  },
+  {
+   "frames": 143,
+   "prompt_s": 0.1,
+   "gen_s": 0.32,
+   "vocoder_s": 0.21
+  },
+  {
+   "frames": 139,
+   "prompt_s": 0.1,
+   "gen_s": 0.31,
+   "vocoder_s": 0.21
+  },
+  {
+   "frames": 197,
+   "prompt_s": 0.13,
+   "gen_s": 0.46,
+   "vocoder_s": 0.29
+  },
+  {
+   "frames": 207,
+   "prompt_s": 0.13,
+   "gen_s": 0.48,
+   "vocoder_s": 0.3
+  },
+  {
+   "frames": 207,
+   "prompt_s": 0.13,
+   "gen_s": 0.53,
+   "vocoder_s": 0.3
+  },
+  {
+   "frames": 295,
+   "prompt_s": 0.2,
+   "gen_s": 0.71,
+   "vocoder_s": 0.43
+  },
+  {
+   "frames": 312,
+   "prompt_s": 0.2,
+   "gen_s": 0.75,
+   "vocoder_s": 0.45
+  },
+  {
+   "frames": 301,
+   "prompt_s": 0.2,
+   "gen_s": 0.73,
+   "vocoder_s": 0.44
+  },
+  {
+   "frames": 345,
+   "prompt_s": 0.27,
+   "gen_s": 0.87,
+   "vocoder_s": 0.5
+  },
+  {
+   "frames": 414,
+   "prompt_s": 0.27,
+   "gen_s": 1.03,
+   "vocoder_s": 0.6
+  },
+  {
+   "frames": 400,
+   "prompt_s": 0.27,
+   "gen_s": 0.99,
+   "vocoder_s": 0.59
+  },
+  {
+   "frames": 512,
+   "prompt_s": 0.34,
+   "gen_s": 1.31,
+   "vocoder_s": 0.75
+  },
+  {
+   "frames": 512,
+   "prompt_s": 0.34,
+   "gen_s": 1.31,
+   "vocoder_s": 0.75
+  },
+  {
+   "frames": 512,
+   "prompt_s": 0.34,
+   "gen_s": 1.33,
+   "vocoder_s": 0.75
+  },
+  {
+   "frames": 500,
+   "prompt_s": 0.41,
+   "gen_s": 1.31,
+   "vocoder_s": 0.73
+  },
+  {
+   "frames": 500,
+   "prompt_s": 0.42,
+   "gen_s": 1.32,
+   "vocoder_s": 0.74
+  },
+  {
+   "frames": 500,
+   "prompt_s": 0.42,
+   "gen_s": 1.31,
+   "vocoder_s": 0.73
+  }
+ ],
+ "fit": {
+  "a_ms": 1.0383720058788626,
+  "b_ms_per_frame": 1.4586659816804322,
+  "max_resid_ms": 9.62863715390505
+ },
+ "first_chunk_ms": 8.331701914281023,
+ "chunk_ms": 14.166365841002753,
+ "cli_gen_tok_per_s_batch1": 415.4929577464789,
+ "loadavg": [
+  1.4462890625,
+  0.85546875,
+  0.60595703125
+ ],
+ "wall_s": 35.16910767555237
+}
