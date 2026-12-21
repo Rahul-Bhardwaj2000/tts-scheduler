@@ -110,6 +110,12 @@ async def run_stream(client: httpx.AsyncClient, url: str, text: str,
                     if msg.get("tokens_evaluated") is not None:
                         res.n_prompt = msg["tokens_evaluated"]
                     break
+    except asyncio.CancelledError:
+        # run ended while this background utterance was mid-stream; its token
+        # timeline up to now is still valid for underrun accounting
+        res.error = "cancelled"
+        res.t_done = time.monotonic()
+        return res
     except Exception as e:  # noqa: BLE001 - a failed stream is a data point
         res.error = f"{type(e).__name__}: {e}"
         return res
@@ -117,14 +123,38 @@ async def run_stream(client: httpx.AsyncClient, url: str, text: str,
     return res
 
 
-def simulate_listener(res: StreamResult, first_chunk_ms: float, chunk_ms: float) -> dict:
-    """Replay the token arrival timeline against a playback clock."""
+def playback_sim(playable: list[float], start: float) -> tuple[int, float, float]:
+    """Play chunks from `start`; returns (stall_count, stall_s, min_buffer_s)."""
+    cur = max(start, playable[0])
+    stalls = []
+    min_buffer = float("inf")
+    for i in range(len(playable)):
+        if playable[i] > cur:
+            stalls.append(playable[i] - cur)
+            cur = playable[i]
+        ready = sum(1 for p in playable[i:] if p <= cur)
+        min_buffer = min(min_buffer, ready * TOKEN_S)
+        cur += TOKEN_S
+    return len(stalls), sum(stalls), min_buffer
+
+
+def simulate_listener(res: StreamResult, first_chunk_ms: float, chunk_ms: float,
+                      prebuffer_ms: float = 250.0) -> dict:
+    """Replay the token arrival timeline against a playback clock.
+
+    Two accountings from the same timeline:
+      raw        playback starts the instant the first chunk is decodable
+      prebuffer  playback starts once `prebuffer_ms` of audio is ready (or the
+                 stream ended) - a real player's jitter buffer
+    """
     tt = res.token_times
     n = len(tt)
-    out = {"kind": res.kind, "id": res.id, "tokens": n, "error": res.error,
+    cancelled = res.error == "cancelled"
+    out = {"kind": res.kind, "id": res.id, "tokens": n,
+           "error": None if cancelled else res.error, "cancelled": cancelled,
            "audio_s": round(n * TOKEN_S, 2), "stop_type": res.stop_type,
            "n_prompt": res.n_prompt}
-    if res.error or n <= RECEPTIVE_FIELD:
+    if (res.error and not cancelled) or n <= RECEPTIVE_FIELD:
         out["ttfa_ms"] = None
         return out
     # playable[i]: when the 64 ms of audio for token i can start playing
@@ -138,21 +168,17 @@ def simulate_listener(res: StreamResult, first_chunk_ms: float, chunk_ms: float)
             # tail flush: decoded in one final call after the stream ends
             playable.append((res.t_done or tt[-1]) + chunk_ms / 1e3)
     out["ttfa_ms"] = (playable[0] - res.t_sent) * 1e3
-    # playback clock with stalls
-    cur = playable[0]
-    stalls = []
-    min_buffer = float("inf")
-    for i in range(n):
-        if playable[i] > cur:
-            stalls.append((cur, playable[i] - cur))
-            cur = playable[i]
-        # buffered audio just as this chunk starts playing:
-        ready = sum(1 for p in playable[i:] if p <= cur) + 0  # tokens ready beyond i
-        min_buffer = min(min_buffer, ready * TOKEN_S)
-        cur += TOKEN_S
-    out["stall_count"] = len(stalls)
-    out["stall_ms"] = sum(d for _, d in stalls) * 1e3
-    out["min_buffer_ms"] = min_buffer * 1e3 if min_buffer != float("inf") else None
+
+    sc, ss, mb = playback_sim(playable, playable[0])
+    out["stall_count"] = sc
+    out["stall_ms"] = ss * 1e3
+    out["min_buffer_ms"] = mb * 1e3 if mb != float("inf") else None
+
+    # jitter-buffered player: wait for prebuffer_ms of audio before starting
+    k = min(len(playable) - 1, max(0, int(prebuffer_ms / 1e3 / TOKEN_S) - 1))
+    sc_pb, ss_pb, _ = playback_sim(playable, playable[k])
+    out["stall_count_pb"] = sc_pb
+    out["stall_ms_pb"] = ss_pb * 1e3
     itl = [(b - a) * 1e3 for a, b in zip(tt, tt[1:])]
     out["itl_p50_ms"] = pct(itl, 50)
     out["itl_max_ms"] = max(itl) if itl else None
@@ -191,7 +217,7 @@ async def scenario(args) -> dict:
                 results.append(res)
                 await run_stream(client, url, bg_text(rng, args.bg_sentences),
                                  args.bg_max_tokens, res)
-                if res.error and not stop_flag.is_set():
+                if res.error and res.error != "cancelled" and not stop_flag.is_set():
                     raise SystemExit(f"background stream failed: {res.error}")
                 i += 1
 
@@ -221,10 +247,15 @@ async def scenario(args) -> dict:
                 await asyncio.sleep(args.probe_gap_s + rng.uniform(0, args.probe_jitter_s))
 
         stop_flag.set()
+        # abort in-flight background utterances: their timelines so far stay
+        # valid, and the server frees the slots on disconnect
+        for t in bg_tasks:
+            t.cancel()
         await asyncio.gather(*bg_tasks, return_exceptions=True)
         t_end = time.monotonic()
 
-    sims = [simulate_listener(r, args.first_chunk_ms, args.chunk_ms) for r in results]
+    sims = [simulate_listener(r, args.first_chunk_ms, args.chunk_ms, args.prebuffer_ms)
+            for r in results]
     for s in sims:  # rebase stream start times to the probe phase start
         if "t_sent_rel" in s:
             s["t_sent_rel"] = round(s["t_sent_rel"] - t_probe_phase, 3)
@@ -239,9 +270,12 @@ async def scenario(args) -> dict:
         "ttfa_ms": {p: pct([s["ttfa_ms"] for s in probes], q) for p, q in
                     (("p50", 50), ("p90", 90), ("p95", 95))},
         "probe_stalls": sum(s.get("stall_count", 0) for s in probes),
+        "probe_stalls_pb": sum(s.get("stall_count_pb", 0) for s in probes),
         "bg_streams": len(bgs),
         "bg_underrun_count": sum(s.get("stall_count", 0) for s in bgs),
         "bg_underrun_ms": sum(s.get("stall_ms", 0) for s in bgs),
+        "bg_underrun_count_pb": sum(s.get("stall_count_pb", 0) for s in bgs),
+        "bg_underrun_ms_pb": sum(s.get("stall_ms_pb", 0) for s in bgs),
         "bg_min_buffer_ms": min((s["min_buffer_ms"] for s in bgs
                                  if s.get("min_buffer_ms") is not None), default=None),
         "bg_gen_tok_per_s_p50": pct([s["gen_tok_per_s"] for s in bgs
@@ -266,7 +300,9 @@ def main():
     p.add_argument("--bg-stagger-s", type=float, default=0.75)
     p.add_argument("--bg-sentences", type=int, default=6)
     p.add_argument("--bg-max-tokens", type=int, default=900)
-    p.add_argument("--probe-max-tokens", type=int, default=200)
+    p.add_argument("--probe-max-tokens", type=int, default=120)
+    p.add_argument("--prebuffer-ms", type=float, default=250.0,
+                   help="jitter buffer for the _pb underrun accounting")
     # measured vocoder costs; defaults are placeholders and must be overridden
     # by scripts once scripts/measure_decoder.sh has produced real numbers
     p.add_argument("--first-chunk-ms", type=float, required=True,
@@ -290,9 +326,10 @@ def main():
     print(f"  probes {s['probes_ok']} ok / {s['probes_err']} err; "
           f"TTFA p50={s['ttfa_ms']['p50']:.0f}ms p95={s['ttfa_ms']['p95']:.0f}ms"
           if s["probes_ok"] else "  no successful probes")
-    print(f"  probe stalls: {s['probe_stalls']}")
+    print(f"  probe stalls: {s['probe_stalls']} raw / {s['probe_stalls_pb']} with {args.prebuffer_ms:.0f}ms prebuffer")
     print(f"  background: {s['bg_streams']} utterances, underruns={s['bg_underrun_count']} "
-          f"({s['bg_underrun_ms']:.0f}ms), min buffer={s['bg_min_buffer_ms'] and round(s['bg_min_buffer_ms'])}ms, "
+          f"({s['bg_underrun_ms']:.0f}ms) raw, {s['bg_underrun_count_pb']} ({s['bg_underrun_ms_pb']:.0f}ms) prebuffered, "
+          f"min buffer={s['bg_min_buffer_ms'] and round(s['bg_min_buffer_ms'])}ms, "
           f"gen p50={s['bg_gen_tok_per_s_p50'] and round(s['bg_gen_tok_per_s_p50'],1)} tok/s "
           f"(playback needs {1/TOKEN_S:.3f})")
     print(f"  loadavg before={load_before} after={result['loadavg_after']}")
