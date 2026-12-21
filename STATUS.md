@@ -31,7 +31,7 @@ Updated: 2026-12-21 ~01:00 UTC
   lab server after the matrix finishes, every command verified.
 
 ## Notes
-- Port 8090 (8080 belongs to the personal assistant). Server pinned cores 0-2,
+- Port 8090 (8080 is in use by another service). Server pinned cores 0-2,
   client core 3.
 - sysctl changed: kernel.perf_event_paranoid 4 -> 1 (for perf labs; will note
   in README). This VM exposes NO hardware PMU (no cycles/instructions

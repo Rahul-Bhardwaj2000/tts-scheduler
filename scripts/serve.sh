@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 
 BIN=${BIN:-third_party/llama.cpp/build/bin/llama-server}
 MODEL=${MODEL:-models/Soprano-1.1-80M-Q8_0.gguf}
-PORT=${PORT:-8090}   # 8080 is taken by the VM's personal-assistant service
+PORT=${PORT:-8090}   # 8080 is already in use by another service on this VM
 NP=${NP:-8}                       # parallel slots = max concurrent streams
 CTX_PER_SLOT=${CTX_PER_SLOT:-1024}  # the model's trained max_position_embeddings
 THREADS=${THREADS:-3}

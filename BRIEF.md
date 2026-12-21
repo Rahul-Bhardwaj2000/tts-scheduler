@@ -21,8 +21,8 @@ The size of the gain depends on the shape of the step-time curve: fixed cost per
 
 ## This VM is shared: be careful
 
-- Azure, Ubuntu 24.04, 4 vCPUs (AMD EPYC 9V45), 15 GB RAM with about 11 GB available, no swap, passwordless sudo, and only about 6.5 GB of free disk. `perf`, `bpftrace`, `cmake`, `g++` are installed. A Perfetto `tracebox` binary exists under `~/hardware-benchmarking/`.
-- The VM hosts his live personal-assistant service (public, behind Caddy, with a Phoenix tracing server) and several long-running `claude` sessions in tmux. Do not stop, restart, reconfigure or signal any process you did not start. Stop only your own, by PID. Do not touch `~/personal-assistant`, the other tmux sessions, or any directory outside this one except to read `~/inference-bench` and `~/hardware-benchmarking`.
+- Azure, Ubuntu 24.04, 4 vCPUs (AMD EPYC 9V45), 15 GB RAM with about 11 GB available, no swap, and only about 6.5 GB of free disk. `perf`, `bpftrace`, `cmake`, `g++` are installed. A Perfetto `tracebox` binary exists elsewhere on the machine.
+- The VM is shared with other live, latency-sensitive workloads. Do not stop, restart, reconfigure or signal any process you did not start. Stop only your own, by PID. Do not touch any directory outside this one except to read `~/inference-bench` and the directory holding `tracebox`.
 - Bind every server you start to 127.0.0.1. Do not open ports, change firewall or network settings, or touch `/etc/caddy`.
 - sudo is allowed only for `apt-get install` of profiling or build packages and for `perf`/`bpftrace` invocations and the sysctls they require (e.g. `perf_event_paranoid`); note any sysctl you change in the README. Nothing else system-wide.
 - Watch disk: check `df -h /` before each download, keep at least 2 GB free, use a 4-bit or otherwise small model file. Do not delete files you did not create to make room; if space is the blocker, stop and write that in `STATUS.md`.
