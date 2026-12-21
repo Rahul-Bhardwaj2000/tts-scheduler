@@ -1,0 +1,173 @@
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 5fddbbf..92388cf 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -11,6 +11,7 @@
+ #include "server-realtime.h"
+ #include "server-schema.h"
+ #include "server-slot-sched.h"
++#include "server-buffer-aware.h"
+ #include "server-stream.h"
+ 
+ #include "build-info.h"
+@@ -350,6 +351,9 @@ struct server_slot {
+     // state
+     slot_state state = SLOT_STATE_IDLE;
+ 
++    // buffer-aware TTS scheduling state (tts-scheduler experiment)
++    ba_slot_state ba;
++
+     server_prompt prompt;
+ 
+     bool prompt_save(server_prompt_cache & prompt_cache) const {
+@@ -465,6 +469,7 @@ struct server_slot {
+ 
+         // note: callback_on_reset() must have run before this, see release()
+         stats = {};
++        ba    = {};
+         n_accepted_per_pos.clear();
+ 
+         n_predict_max = -1;
+@@ -1145,6 +1150,9 @@ private:
+     std::vector<server_slot> slots;
+ 
+     int trace = 0;        // env: LLAMA_TRACE
++
++    // buffer-aware TTS scheduling + step trace (tts-scheduler experiment), env: LLAMA_BA_*
++    ba_runtime ba;
+     int slots_debug = 0;  // env: LLAMA_SERVER_SLOTS_DEBUG
+     int slots_n_diff = 0; // env: LLAMA_SERVER_SLOTS_N_DIFF
+ 
+@@ -3650,6 +3658,9 @@ private:
+             llama_set_embeddings(ctx_tgt, slot_batched->need_embd());
+         }
+ 
++        const int64_t ba_t_step   = ggml_time_us();
++        const int32_t ba_n_tokens = batch.size();
++
+         int32_t off_next = 0;
+         int32_t n_batch = llama_n_batch(ctx_tgt);
+         for (int32_t off = 0; off < batch.size(); off = off_next) {
+@@ -3689,6 +3700,9 @@ private:
+                 break; // stop any further processing
+             }
+         }
++
++        // per-step trace (tts-scheduler experiment), env: LLAMA_BA_TRACE
++        ba.trace_write(ba_t_step, (ggml_time_us() - ba_t_step) / 1000.0, ba_n_tokens);
+     }
+ 
+     // realtime conversations (SERVER_TASK_TYPE_REALTIME) drive their own decode loop, see server_realtime_slot
+@@ -3850,6 +3864,56 @@ private:
+             }
+         });
+ 
++        // buffer-aware TTS scheduling (tts-scheduler experiment): estimate each
++        // stream's listener buffer and decide which streams sit this step out.
++        ba.step.clear();
++        int    ba_n_newcomers   = 0;        // streams working toward their first audio chunk
++        double ba_min_buffer_ms = 1e18;     // smallest buffer among playing streams
++        {
++            const int64_t t_now = ggml_time_us();
++
++            std::vector<ba_view>       ba_views;
++            std::vector<server_slot *> ba_view_slots;
++
++            iterate(slots, [&](server_slot & slot) {
++                if (!slot.is_processing() || !slot.task ||
++                    slot.task->type == SERVER_TASK_TYPE_TTS || slot.task->type == SERVER_TASK_TYPE_REALTIME) {
++                    return;
++                }
++                if (slot.state == SLOT_STATE_PROCESSING_PROMPT || slot.state == SLOT_STATE_DONE_PROMPT) {
++                    ba_n_newcomers++;
++                    return;
++                }
++                if (slot.state != SLOT_STATE_GENERATING) {
++                    return; // SLOT_STATE_STARTED prompts are not newcomers until admitted
++                }
++                if (slot.ba.t_first_chunk_us < 0 && (int64_t) slot.stats.n_gen >= ba.cfg.first_tokens) {
++                    // the first decodable chunk now exists; playback starts here
++                    slot.ba.t_first_chunk_us = t_now;
++                }
++                if (slot.ba.t_first_chunk_us < 0) {
++                    ba_n_newcomers++; // generating, but still before its first chunk
++                    return;
++                }
++                ba_view v;
++                v.id          = slot.id;
++                v.n_ctx_used  = slot.prompt.n_tokens();
++                v.buffer_ms   = ba_buffer_ms(ba.cfg, slot.stats.n_gen, slot.ba.t_first_chunk_us, t_now);
++                v.started     = true;
++                v.paused_prev = slot.ba.paused;
++                ba_min_buffer_ms = std::min(ba_min_buffer_ms, v.buffer_ms);
++                ba.step.buffers.push_back({slot.id, v.buffer_ms});
++                ba_views.push_back(v);
++                ba_view_slots.push_back(&slot);
++            });
++
++            ba_decide(ba.cfg, ba_n_newcomers > 0, ba_views);
++
++            for (size_t i = 0; i < ba_views.size(); i++) {
++                ba_view_slots[i]->ba.paused = ba_views[i].pause;
++            }
++        }
++
+         // start populating the batch for this iteration
+         batch.clear();
+ 
+@@ -3869,6 +3933,13 @@ private:
+                 return; // waiting for audio, or the stream ended
+             }
+ 
++            // buffer-aware pause: this stream's listener has plenty of audio
++            // buffered, keep it out of the batch while a newcomer catches up
++            if (slot.ba.paused) {
++                ba.step.paused.push_back(slot.id);
++                return;
++            }
++
+             // check if we can batch this slot with the previous one
+             if (!slot_batched) {
+                 slot_batched = &slot;
+@@ -3877,6 +3948,7 @@ private:
+             }
+ 
+             generating.push_back(&slot);
++            ba.step.gen.push_back({slot.id, slot.prompt.n_tokens()});
+ 
+             if (spec) {
+                 common_speculative_get_draft_params(spec.get(), slot.id).drafting = false;
+@@ -4032,6 +4104,22 @@ private:
+                 if (slot.state == SLOT_STATE_PROCESSING_PROMPT || slot.state == SLOT_STATE_STARTED) {
+                     const auto & input_tokens = slot.task->tokens;
+ 
++                    // buffer-aware admission control (tts-scheduler experiment):
++                    // delay the START of a new stream instead of letting a burst
++                    // of prefills make everyone stutter
++                    if (slot.state == SLOT_STATE_STARTED) {
++                        const int64_t t_now  = ggml_time_us();
++                        const int64_t waited = slot.ba.t_admit_wait_us < 0 ? 0 : t_now - slot.ba.t_admit_wait_us;
++                        if (ba_admit_defer(ba.cfg, ba_n_newcomers, ba_min_buffer_ms, waited)) {
++                            if (slot.ba.t_admit_wait_us < 0) {
++                                slot.ba.t_admit_wait_us = t_now;
++                            }
++                            ba.step.deferred.push_back(slot.id);
++                            return;
++                        }
++                        ba_n_newcomers++; // admitted: it is a newcomer from now on
++                    }
++
+                     // used to determine the number of tokens added to the batch for the current slot
+                     const auto n_tokens_prev = batch.size();
+ 
+@@ -4534,6 +4622,10 @@ private:
+                     // the number of tokens added to the batch for the current slot
+                     const auto n_tokens_cur = batch.size() - n_tokens_prev;
+ 
++                    if (n_tokens_cur > 0) {
++                        ba.step.prefill.push_back({slot.id, (int32_t) n_tokens_cur});
++                    }
++
+                     const auto n_tokens_start = slot.prompt.n_tokens() - n_tokens_cur;
+ 
+                     const bool near_prompt_end = slot.task->n_tokens() < slot.prompt.n_tokens() + n_ubatch;
