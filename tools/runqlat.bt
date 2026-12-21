@@ -1,0 +1,30 @@
+// Run-queue (scheduler) latency histogram for llama-server threads:
+// how long a thread sits runnable before it actually gets a CPU.
+// Usage: sudo bpftrace tools/runqlat.bt      (runs for 10 s, then prints)
+// Needs tracepoints only (works on this PMU-less Azure VM).
+// Filters by thread comm, so it catches all of the process's threads.
+
+tracepoint:sched:sched_wakeup,
+tracepoint:sched:sched_wakeup_new
+/str(args->comm) == "llama-server"/
+{
+    @q[args->pid] = nsecs;
+}
+
+tracepoint:sched:sched_switch
+{
+    // our thread going on-CPU: how long since it became runnable?
+    if (@q[args->next_pid]) {
+        @runq_us = hist((nsecs - @q[args->next_pid]) / 1000);
+        delete(@q[args->next_pid]);
+    }
+    // our thread preempted while still runnable: it re-enters the run queue
+    if (args->prev_state == 0 && str(args->prev_comm) == "llama-server") {
+        @q[args->prev_pid] = nsecs;
+        @preempted = count();
+    }
+}
+
+interval:s:10 { exit(); }
+
+END { clear(@q); }
